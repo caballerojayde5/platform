@@ -1,34 +1,3 @@
-FROM php:8.3-fpm as builder
-
-WORKDIR /app
-
-RUN apt-get update && apt-get install -y \
-    git \
-    unzip \
-    curl \
-    nodejs \
-    npm \
-    && docker-php-ext-install pdo pdo_mysql \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
-
-ENV COMPOSER_ALLOW_SUPERUSER=1
-
-COPY composer.json composer.lock ./
-
-RUN composer install --no-interaction --no-scripts --optimize-autoloader
-
-COPY . .
-
-RUN if [ ! -f /app/.env ]; then echo "APP_ENV=${APP_ENV:-prod}\nAPP_DEBUG=${APP_DEBUG:-false}\nAPP_SECRET=${APP_SECRET:-ChangeMe}\n" > /app/.env; fi
-
-# Now run post-install scripts after app code is available
-RUN composer install --no-interaction --optimize-autoloader --no-ansi || true
-RUN php bin/console importmap:install --no-interaction
-
-RUN php bin/console cache:warmup --env=prod --no-debug || true
-
 FROM php:8.3-fpm as runtime
 
 WORKDIR /app
